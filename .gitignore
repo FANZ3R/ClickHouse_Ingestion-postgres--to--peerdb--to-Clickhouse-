@@ -1,0 +1,20 @@
+.vscode/
+
+volumes/
+
+minio-data/
+postgres-data/
+clickhouse-data/
+temporal-data/
+
+
+# Logs & results
+sync_log.txt
+sync_results.json
+*.log
+
+.env
+
+
+
+__pycache__/

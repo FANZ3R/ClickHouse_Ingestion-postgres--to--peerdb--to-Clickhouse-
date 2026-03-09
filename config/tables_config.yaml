@@ -1,0 +1,19 @@
+tables:
+
+  - name: po_details
+    pg_schema: public
+    ch_database: default
+    sync_mode: snapshot
+    initial_snapshot: true
+    description: "Purchase Order details table"
+    columns: []        # empty = sync all columns
+    primary_keys: []   # empty = auto-detect from PG
+
+  # Add more tables below — zero code changes needed
+  # - name: invoice_headers
+  #   pg_schema: public
+  #   ch_database: default
+  #   sync_mode: cdc
+  #   initial_snapshot: true
+  #   columns: []
+  #   primary_keys: []
