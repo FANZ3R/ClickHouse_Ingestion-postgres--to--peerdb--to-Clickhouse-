@@ -18,3 +18,5 @@ sync_results.json
 
 
 __pycache__/
+
+chatbot/schemas.json

@@ -1,597 +1,989 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RFQ Intelligence</title>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Vipani · Data Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,400&family=Barlow+Condensed:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg:       #f5f0e8;
-    --surface:  #ede8df;
-    --surface2: #e4ddd2;
-    --border:   #d4cbbc;
-    --ink:      #1a1612;
-    --ink2:     #5c5248;
-    --accent:   #c4441a;
-    --accent2:  #e8622e;
-    --green:    #2d6a4f;
-    --mono:     'DM Mono', monospace;
-    --serif:    'Playfair Display', serif;
-    --sans:     'DM Sans', sans-serif;
-  }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:        #080808;
+  --bg1:       #0f0f0f;
+  --bg2:       #141414;
+  --bg3:       #1a1a1a;
+  --border:    #1f1f1f;
+  --border2:   #2a1a1a;
+  --red:       #c0392b;
+  --red-bright:#e74c3c;
+  --red-dim:   rgba(192,57,43,0.15);
+  --text:      #e8e0d8;
+  --text-mid:  #9a8a80;
+  --text-dim:  #4a3a35;
+  --text-mute: #2a1f1c;
+  --green:     #27ae60;
+  --blue:      #3498db;
+  --orange:    #e67e22;
+  --mono:      'JetBrains Mono', monospace;
+  --sans:      'Barlow', sans-serif;
+  --cond:      'Barlow Condensed', sans-serif;
+}
 
-  body {
-    background: var(--bg);
-    color: var(--ink);
-    font-family: var(--sans);
-    height: 100vh;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.6;
+  overflow: hidden;
+}
 
-  /* ── Header ── */
-  header {
-    display: flex;
-    align-items: center;
-    padding: 16px 32px;
-    border-bottom: 2px solid var(--ink);
-    background: var(--bg);
-    flex-shrink: 0;
-    gap: 16px;
-  }
+/* ── LAYOUT ── */
+.shell {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  grid-template-rows: 56px 1fr;
+  height: 100vh;
+  overflow: hidden;
+}
 
-  .logo-mark {
-    width: 40px; height: 40px;
-    background: var(--ink);
-    display: flex; align-items: center; justify-content: center;
-    font-family: var(--serif);
-    font-size: 20px;
-    color: var(--bg);
-    font-weight: 700;
-    flex-shrink: 0;
-  }
+/* ── TOPBAR ── */
+.topbar {
+  grid-column: 1 / -1;
+  background: var(--bg1);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 1.5rem;
+  gap: 1.5rem;
+  position: relative;
+  z-index: 10;
+}
+.logo {
+  font-family: var(--cond);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--text);
+  white-space: nowrap;
+}
+.logo span { color: var(--red); }
+.topbar-sep {
+  width: 1px;
+  height: 24px;
+  background: var(--border);
+}
+.topbar-tag {
+  font-family: var(--cond);
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.status-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--text-mute);
+  transition: background 0.3s;
+}
+.status-dot.ok { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.status-dot.err { background: var(--red); box-shadow: 0 0 6px var(--red); }
+.status-label {
+  font-family: var(--cond);
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.model-chip {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 0.2rem 0.6rem;
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  color: var(--text-mid);
+}
 
-  .header-title h1 {
-    font-family: var(--serif);
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: -0.3px;
-  }
+/* ── SIDEBAR ── */
+.sidebar {
+  background: var(--bg1);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.sidebar-section {
+  padding: 1rem 1.25rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-label {
+  font-family: var(--cond);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--red);
+  margin-bottom: 0.75rem;
+}
+.sidebar-stat {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 0.4rem;
+}
+.sidebar-stat-label {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  font-weight: 500;
+}
+.sidebar-stat-val {
+  font-family: var(--cond);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+}
 
-  .header-title p {
-    font-size: 11px;
-    color: var(--ink2);
-    font-family: var(--mono);
-    margin-top: 1px;
-  }
+/* Table search */
+.search-wrap {
+  position: relative;
+  margin-bottom: 0.5rem;
+}
+.search-wrap input {
+  width: 100%;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 0.45rem 0.7rem 0.45rem 2rem;
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.2s;
+}
+.search-wrap input:focus { border-color: var(--red); }
+.search-wrap input::placeholder { color: var(--text-mute); }
+.search-icon {
+  position: absolute;
+  left: 0.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-dim);
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+.table-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.25rem 0;
+}
+.table-list::-webkit-scrollbar { width: 3px; }
+.table-list::-webkit-scrollbar-track { background: transparent; }
+.table-list::-webkit-scrollbar-thumb { background: var(--border2); }
+.table-item {
+  padding: 0.45rem 1.25rem;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: background 0.15s;
+  border-left: 2px solid transparent;
+}
+.table-item:hover {
+  background: var(--bg2);
+  border-left-color: var(--red-dim);
+}
+.table-item.active {
+  background: var(--bg3);
+  border-left-color: var(--red);
+}
+.table-name {
+  font-size: 0.78rem;
+  color: var(--text-mid);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+.table-item.active .table-name { color: var(--text); }
+.table-cols {
+  font-family: var(--cond);
+  font-size: 0.6rem;
+  color: var(--text-mute);
+  flex-shrink: 0;
+}
 
-  .header-badge {
-    margin-left: auto;
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--ink2);
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    padding: 4px 12px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
+/* Suggestions */
+.suggestions {
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--border);
+}
+.sugg-item {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  padding: 0.3rem 0;
+  cursor: pointer;
+  transition: color 0.15s;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  line-height: 1.4;
+}
+.sugg-item:hover { color: var(--text-mid); }
+.sugg-item::before {
+  content: '→';
+  color: var(--red);
+  flex-shrink: 0;
+  margin-top: 0.05rem;
+}
 
-  .dot {
-    width: 6px; height: 6px;
-    border-radius: 50%;
-    background: var(--green);
-  }
+/* ── MAIN CHAT ── */
+.chat-area {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 2rem 3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+.messages::-webkit-scrollbar { width: 4px; }
+.messages::-webkit-scrollbar-track { background: transparent; }
+.messages::-webkit-scrollbar-thumb { background: var(--border); }
 
-  /* ── Layout ── */
-  .layout {
-    display: flex;
-    flex: 1;
-    overflow: hidden;
-  }
+/* Empty state */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+  gap: 1rem;
+  opacity: 0.9;
+}
+.empty-logo {
+  font-family: var(--cond);
+  font-size: 3rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  line-height: 1;
+}
+.empty-logo span { color: var(--border2); }
+.empty-tagline {
+  font-size: 0.8rem;
+  color: var(--text-mute);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+.empty-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  margin-top: 1rem;
+  max-width: 560px;
+}
+.empty-card {
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.85rem 1rem;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.2s;
+}
+.empty-card:hover {
+  border-color: var(--border2);
+  background: var(--bg2);
+}
+.empty-card-label {
+  font-family: var(--cond);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--red);
+  margin-bottom: 0.3rem;
+}
+.empty-card-text {
+  font-size: 0.82rem;
+  color: var(--text-mid);
+  line-height: 1.4;
+}
 
-  /* ── Sidebar ── */
-  .sidebar {
-    width: 240px;
-    border-right: 1px solid var(--border);
-    padding: 24px 16px;
-    overflow-y: auto;
-    flex-shrink: 0;
-    background: var(--surface);
-  }
+/* Messages */
+.msg {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  animation: fadeUp 0.3s ease;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.msg-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.msg-role {
+  font-family: var(--cond);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.msg-role.user { color: var(--red); }
+.msg-role.assistant { color: var(--text-dim); }
+.msg-time {
+  font-size: 0.65rem;
+  color: var(--text-mute);
+}
+.msg-body {
+  max-width: 780px;
+}
+.msg.user .msg-body {
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-left: 3px solid var(--red);
+  border-radius: 0 4px 4px 0;
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+.msg.assistant .msg-body {
+  font-size: 0.875rem;
+  color: var(--text-mid);
+  line-height: 1.7;
+}
+.msg.assistant .msg-body p { margin-bottom: 0.5rem; }
+.msg.assistant .msg-body ul { padding-left: 1.25rem; }
+.msg.assistant .msg-body li { margin-bottom: 0.25rem; }
+.msg.assistant .msg-body strong { color: var(--text); font-weight: 600; }
 
-  .sidebar-section { margin-bottom: 28px; }
+/* SQL block */
+.sql-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--cond);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  cursor: pointer;
+  margin-top: 0.75rem;
+  transition: color 0.2s;
+  user-select: none;
+}
+.sql-toggle:hover { color: var(--text-dim); }
+.sql-toggle .arrow { transition: transform 0.2s; }
+.sql-toggle.open .arrow { transform: rotate(90deg); }
+.sql-block {
+  display: none;
+  margin-top: 0.5rem;
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--border2);
+  border-radius: 0 0 4px 4px;
+  overflow: hidden;
+}
+.sql-block.visible { display: block; }
+.sql-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.4rem 0.85rem;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+}
+.sql-lang {
+  font-family: var(--cond);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+}
+.copy-btn {
+  font-family: var(--cond);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: color 0.15s;
+  padding: 0;
+}
+.copy-btn:hover { color: var(--text); }
+.copy-btn.copied { color: var(--green); }
+.sql-code {
+  padding: 0.85rem;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--text-mid);
+  white-space: pre-wrap;
+  word-break: break-all;
+  line-height: 1.6;
+}
 
-  .sidebar-label {
-    font-family: var(--mono);
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 2px;
-    color: var(--ink2);
-    margin-bottom: 10px;
-    padding-bottom: 6px;
-    border-bottom: 1px solid var(--border);
-  }
+/* Row count badge */
+.row-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 0.15rem 0.5rem;
+  font-family: var(--cond);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-top: 0.5rem;
+}
+.row-badge .count { color: var(--text); }
 
-  .suggestion {
-    padding: 9px 12px;
-    font-size: 12.5px;
-    color: var(--ink);
-    cursor: pointer;
-    border: 1px solid transparent;
-    margin-bottom: 4px;
-    transition: all 0.15s;
-    line-height: 1.5;
-    font-family: var(--sans);
-    background: transparent;
-  }
+/* Error */
+.error-block {
+  background: rgba(192,57,43,0.06);
+  border: 1px solid rgba(192,57,43,0.2);
+  border-left: 3px solid var(--red);
+  border-radius: 0 4px 4px 0;
+  padding: 0.75rem 1rem;
+  font-size: 0.82rem;
+  color: #e74c3c;
+  max-width: 680px;
+}
 
-  .suggestion:hover {
-    background: var(--bg);
-    border-color: var(--border);
-    color: var(--accent);
-  }
+/* Typing indicator */
+.typing {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0;
+}
+.typing-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--text-mute);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.2s; }
+.typing-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes pulse {
+  0%, 80%, 100% { opacity: 0.3; transform: scale(0.85); }
+  40% { opacity: 1; transform: scale(1.1); }
+}
 
-  .stat-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    padding: 6px 0;
-    border-bottom: 1px dotted var(--border);
-    font-size: 12px;
-  }
+/* ── INPUT BAR ── */
+.input-bar {
+  padding: 1rem 3rem 1.5rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+.input-wrap {
+  display: flex;
+  gap: 0.75rem;
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.6rem 0.75rem;
+  transition: border-color 0.2s;
+  align-items: flex-end;
+}
+.input-wrap:focus-within { border-color: var(--border2); }
+.input-wrap textarea {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  font-family: var(--sans);
+  font-size: 0.9rem;
+  color: var(--text);
+  resize: none;
+  min-height: 24px;
+  max-height: 120px;
+  line-height: 1.5;
+  padding: 0;
+}
+.input-wrap textarea::placeholder { color: var(--text-mute); }
+.send-btn {
+  background: var(--red);
+  border: none;
+  border-radius: 2px;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.2s;
+  color: white;
+  font-size: 1rem;
+}
+.send-btn:hover { background: var(--red-bright); }
+.send-btn:disabled { background: var(--border); cursor: not-allowed; }
+.input-hint {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.4rem;
+  padding: 0 0.1rem;
+}
+.hint-text {
+  font-size: 0.65rem;
+  color: var(--text-mute);
+  letter-spacing: 0.05em;
+}
+.hint-text kbd {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 0.05rem 0.3rem;
+  font-family: var(--mono);
+  font-size: 0.6rem;
+  color: var(--text-dim);
+}
+.clear-btn {
+  margin-left: auto;
+  font-family: var(--cond);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: color 0.15s;
+  padding: 0;
+}
+.clear-btn:hover { color: var(--text-dim); }
 
-  .stat-row .label { color: var(--ink2); font-family: var(--mono); font-size: 11px; }
-  .stat-row .val   { font-weight: 500; font-family: var(--mono); color: var(--accent); }
-
-  /* ── Chat ── */
-  .chat-area {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-
-  .messages {
-    flex: 1;
-    overflow-y: auto;
-    padding: 32px 40px;
-    display: flex;
-    flex-direction: column;
-    gap: 28px;
-  }
-
-  .messages::-webkit-scrollbar { width: 3px; }
-  .messages::-webkit-scrollbar-thumb { background: var(--border); }
-
-  /* Empty state */
-  .empty-state {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    gap: 16px;
-    opacity: 0.6;
-  }
-
-  .empty-glyph {
-    font-family: var(--serif);
-    font-size: 64px;
-    line-height: 1;
-    color: var(--ink2);
-  }
-
-  .empty-state h2 {
-    font-family: var(--serif);
-    font-size: 24px;
-    font-weight: 600;
-    color: var(--ink);
-  }
-
-  .empty-state p {
-    font-size: 13px;
-    color: var(--ink2);
-    max-width: 300px;
-    line-height: 1.6;
-  }
-
-  /* Message */
-  .msg {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    animation: fadeUp 0.25s ease;
-  }
-
-  @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(6px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-
-  .msg.user  { align-items: flex-end; }
-  .msg.bot   { align-items: flex-start; }
-
-  .msg-role {
-    font-family: var(--mono);
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-    color: var(--ink2);
-    padding: 0 4px;
-  }
-
-  .bubble {
-    max-width: 68%;
-    padding: 14px 18px;
-    font-size: 14px;
-    line-height: 1.7;
-  }
-
-  .msg.user .bubble {
-    background: var(--ink);
-    color: var(--bg);
-    font-weight: 300;
-  }
-
-  .msg.bot .bubble {
-    background: white;
-    border: 1px solid var(--border);
-    color: var(--ink);
-    white-space: pre-wrap;
-  }
-
-  .bubble ul  { padding-left: 18px; margin-top: 6px; }
-  .bubble li  { margin-bottom: 4px; }
-
-  /* SQL block */
-  .sql-panel {
-    max-width: 68%;
-    background: var(--ink);
-    padding: 12px 16px;
-  }
-
-  .sql-header {
-    font-family: var(--mono);
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-    color: #888;
-    margin-bottom: 8px;
-    display: flex;
-    justify-content: space-between;
-  }
-
-  .sql-code {
-    font-family: var(--mono);
-    font-size: 12px;
-    color: #e8d5a3;
-    white-space: pre-wrap;
-    word-break: break-all;
-    line-height: 1.6;
-  }
-
-  /* Thinking */
-  .thinking-bubble {
-    background: white;
-    border: 1px solid var(--border);
-    padding: 12px 18px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 13px;
-    color: var(--ink2);
-    font-family: var(--sans);
-  }
-
-  .dots { display: flex; gap: 4px; }
-  .dots span {
-    width: 5px; height: 5px;
-    background: var(--accent);
-    border-radius: 50%;
-    animation: pulse 1.2s infinite;
-  }
-  .dots span:nth-child(2) { animation-delay: 0.2s; }
-  .dots span:nth-child(3) { animation-delay: 0.4s; }
-
-  @keyframes pulse {
-    0%, 60%, 100% { opacity: 0.3; transform: scale(0.8); }
-    30% { opacity: 1; transform: scale(1); }
-  }
-
-  .error-bubble {
-    background: #fff5f5;
-    border: 1px solid #f5c0c0;
-    color: #9b2c2c;
-    padding: 12px 16px;
-    font-family: var(--mono);
-    font-size: 12px;
-    max-width: 68%;
-    line-height: 1.6;
-  }
-
-  /* ── Input area ── */
-  .input-area {
-    padding: 20px 40px 24px;
-    border-top: 1px solid var(--border);
-    background: var(--surface);
-    flex-shrink: 0;
-  }
-
-  .input-row {
-    display: flex;
-    gap: 0;
-    border: 2px solid var(--ink);
-    background: white;
-  }
-
-  textarea {
-    flex: 1;
-    background: transparent;
-    border: none;
-    outline: none;
-    color: var(--ink);
-    font-family: var(--sans);
-    font-size: 14px;
-    padding: 12px 16px;
-    resize: none;
-    min-height: 22px;
-    max-height: 100px;
-    line-height: 1.5;
-  }
-
-  textarea::placeholder { color: var(--ink2); opacity: 0.6; }
-
-  .send-btn {
-    background: var(--ink);
-    border: none;
-    color: var(--bg);
-    width: 48px;
-    cursor: pointer;
-    font-family: var(--serif);
-    font-size: 20px;
-    transition: background 0.15s;
-    flex-shrink: 0;
-  }
-
-  .send-btn:hover    { background: var(--accent); }
-  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-
-  .input-hint {
-    font-size: 11px;
-    color: var(--ink2);
-    font-family: var(--mono);
-    margin-top: 8px;
-    text-align: center;
-  }
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
 </style>
 </head>
 <body>
+<div class="shell">
 
-<header>
-  <div class="logo-mark">R</div>
-  <div class="header-title">
-    <h1>RFQ Intelligence</h1>
-    <p>bt_rfq · ClickHouse · OpenRouter</p>
-  </div>
-  <div class="header-badge">
-    <div class="dot" id="status-dot"></div>
-    <span id="status-text">connecting...</span>
-  </div>
-</header>
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="logo">VIPANI<span>.</span></div>
+    <div class="topbar-sep"></div>
+    <div class="topbar-tag">Data Intelligence</div>
+    <div class="topbar-right">
+      <div class="status-dot" id="statusDot"></div>
+      <div class="status-label" id="statusLabel">connecting</div>
+      <div class="topbar-sep"></div>
+      <div class="model-chip" id="modelChip">—</div>
+      <div class="topbar-sep"></div>
+      <div class="status-label" id="tableCount">0 tables</div>
+    </div>
+  </header>
 
-<div class="layout">
+  <!-- SIDEBAR -->
   <aside class="sidebar">
     <div class="sidebar-section">
-      <div class="sidebar-label">Sample Questions</div>
-      <div class="suggestion" onclick="ask(this.textContent)">How many total RFQs are there?</div>
-      <div class="suggestion" onclick="ask(this.textContent)">How many RFQs are open vs closed?</div>
-      <div class="suggestion" onclick="ask(this.textContent)">Which company has the most RFQs?</div>
-      <div class="suggestion" onclick="ask(this.textContent)">Show the 5 most recently created RFQs</div>
-      <div class="suggestion" onclick="ask(this.textContent)">How many RFQs require approval?</div>
-      <div class="suggestion" onclick="ask(this.textContent)">What is the monthly trend of RFQ creation?</div>
-      <div class="suggestion" onclick="ask(this.textContent)">How many public vs private RFQs?</div>
-      <div class="suggestion" onclick="ask(this.textContent)">Which RFQs are expiring soon?</div>
+      <div class="sidebar-label">Database</div>
+      <div class="sidebar-stat">
+        <span class="sidebar-stat-label">Total Tables</span>
+        <span class="sidebar-stat-val" id="totalTables">—</span>
+      </div>
+      <div class="sidebar-stat">
+        <span class="sidebar-stat-label">ClickHouse</span>
+        <span class="sidebar-stat-val" id="chStatus" style="font-size:0.75rem;">—</span>
+      </div>
     </div>
 
-    <div class="sidebar-section">
-      <div class="sidebar-label">Table Info</div>
-      <div class="stat-row"><span class="label">table</span><span class="val">bt_rfq</span></div>
-      <div class="stat-row"><span class="label">rows</span><span class="val" id="row-count">—</span></div>
-      <div class="stat-row"><span class="label">columns</span><span class="val">25</span></div>
-      <div class="stat-row"><span class="label">source</span><span class="val">postgres</span></div>
+    <div class="sidebar-section" style="padding-bottom:0.5rem;">
+      <div class="sidebar-label">Tables</div>
+      <div class="search-wrap">
+        <span class="search-icon">⌕</span>
+        <input type="text" id="tableSearch" placeholder="Search tables…" oninput="filterTables()">
+      </div>
+    </div>
+
+    <div class="table-list" id="tableList"></div>
+
+    <div class="suggestions">
+      <div class="sidebar-label">Try asking</div>
+      <div class="sugg-item" onclick="useQuestion('How many RFQs were created this month?')">How many RFQs were created this month?</div>
+      <div class="sugg-item" onclick="useQuestion('Show top 10 organizations by user count')">Top 10 organizations by user count</div>
+      <div class="sugg-item" onclick="useQuestion('What are the most active product categories?')">Most active product categories</div>
+      <div class="sugg-item" onclick="useQuestion('Show recent purchase orders with their status')">Recent purchase orders with status</div>
     </div>
   </aside>
 
+  <!-- CHAT -->
   <main class="chat-area">
     <div class="messages" id="messages">
-      <div class="empty-state" id="empty">
-        <div class="empty-glyph">?</div>
-        <h2>Ask about your RFQ data</h2>
-        <p>Type any question in plain English. I'll write the SQL, query ClickHouse, and explain the results.</p>
+      <div class="empty-state" id="emptyState">
+        <div class="empty-logo">VIPANI<span>.</span></div>
+        <div class="empty-tagline">Ask anything about your procurement data</div>
+        <div class="empty-grid">
+          <div class="empty-card" onclick="useQuestion('How many active RFQs are open right now?')">
+            <div class="empty-card-label">RFQ</div>
+            <div class="empty-card-text">How many active RFQs are open right now?</div>
+          </div>
+          <div class="empty-card" onclick="useQuestion('Show top vendors by purchase order value')">
+            <div class="empty-card-label">Procurement</div>
+            <div class="empty-card-text">Top vendors by purchase order value</div>
+          </div>
+          <div class="empty-card" onclick="useQuestion('How many users registered in the last 30 days?')">
+            <div class="empty-card-label">Users</div>
+            <div class="empty-card-text">Users registered in the last 30 days</div>
+          </div>
+          <div class="empty-card" onclick="useQuestion('What is the total inventory stock value?')">
+            <div class="empty-card-label">Inventory</div>
+            <div class="empty-card-text">What is the total inventory stock value?</div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="input-area">
-      <div class="input-row">
-        <textarea
-          id="input"
-          placeholder="Ask anything about your RFQ data..."
-          rows="1"
-          onkeydown="handleKey(event)"
-          oninput="autoResize(this)"
-        ></textarea>
-        <button class="send-btn" id="send-btn" onclick="send()">→</button>
+    <div class="input-bar">
+      <div class="input-wrap">
+        <textarea id="questionInput" placeholder="Ask a question about your data…" rows="1"
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendQuestion()" title="Send">
+          ↑
+        </button>
       </div>
-      <p class="input-hint">Enter to send · Shift+Enter for new line</p>
+      <div class="input-hint">
+        <span class="hint-text"><kbd>Enter</kbd> to send · <kbd>Shift+Enter</kbd> for new line</span>
+        <button class="clear-btn" onclick="clearChat()">✕ Clear chat</button>
+      </div>
     </div>
   </main>
+
 </div>
 
 <script>
-  let loading = false;
+let allTables = [];
+let loading = false;
+let activeTable = null;
 
-  // Health check + row count on load
-  async function init() {
-    try {
-      const r = await fetch('/api/health');
-      const d = await r.json();
-      const ok = d.clickhouse === 'ok';
-      document.getElementById('status-dot').style.background = ok ? '#2d6a4f' : '#c4441a';
-      document.getElementById('status-text').textContent = ok
-        ? `ready · ${d.model.split('/').pop()}`
-        : 'clickhouse error';
-    } catch(e) {
-      document.getElementById('status-text').textContent = 'offline';
+// ── Init ──────────────────────────────────────────────────────────────────────
+async function init() {
+  await Promise.all([loadHealth(), loadTables()]);
+}
+
+async function loadHealth() {
+  try {
+    const r = await fetch('/api/health');
+    const d = await r.json();
+    const dot = document.getElementById('statusDot');
+    const lbl = document.getElementById('statusLabel');
+    const chip = document.getElementById('modelChip');
+
+    if (d.clickhouse === 'ok') {
+      dot.className = 'status-dot ok';
+      lbl.textContent = 'connected';
+      document.getElementById('chStatus').textContent = '✓ online';
+      document.getElementById('chStatus').style.color = 'var(--green)';
+    } else {
+      dot.className = 'status-dot err';
+      lbl.textContent = 'ch error';
+      document.getElementById('chStatus').textContent = '✗ offline';
+      document.getElementById('chStatus').style.color = 'var(--red)';
     }
+    chip.textContent = d.model || '—';
+    document.getElementById('tableCount').textContent = `${d.tables_loaded} tables`;
+  } catch(e) {
+    document.getElementById('statusDot').className = 'status-dot err';
+    document.getElementById('statusLabel').textContent = 'offline';
+  }
+}
 
-    // Load row count
-    try {
-      const r = await fetch('/api/chat', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({question: 'how many total rows are in the table'})
-      });
-      const d = await r.json();
-      if (d.raw && d.raw[0]) {
-        const val = Object.values(d.raw[0])[0];
-        document.getElementById('row-count').textContent = Number(val).toLocaleString();
+async function loadTables() {
+  try {
+    const r = await fetch('/api/tables');
+    const d = await r.json();
+    allTables = d.tables || [];
+    document.getElementById('totalTables').textContent = allTables.length;
+    renderTableList(allTables);
+  } catch(e) {}
+}
+
+function renderTableList(tables) {
+  const el = document.getElementById('tableList');
+  if (!tables.length) {
+    el.innerHTML = '<div style="padding:1rem 1.25rem;font-size:0.75rem;color:var(--text-mute);">No tables found</div>';
+    return;
+  }
+  el.innerHTML = tables.map(t => `
+    <div class="table-item ${activeTable === t.name ? 'active' : ''}" onclick="selectTable('${t.name}')">
+      <span class="table-name" title="${t.name}">${t.name}</span>
+      <span class="table-cols">${t.column_count}</span>
+    </div>
+  `).join('');
+}
+
+function filterTables() {
+  const q = document.getElementById('tableSearch').value.toLowerCase();
+  const filtered = q ? allTables.filter(t => t.name.toLowerCase().includes(q)) : allTables;
+  renderTableList(filtered);
+}
+
+function selectTable(name) {
+  activeTable = name;
+  const t = allTables.find(x => x.name === name);
+  if (t) {
+    const cols = t.columns.join(', ') + (t.column_count > 5 ? '…' : '');
+    const q = `Show me a sample of 5 rows from the ${name} table`;
+    useQuestion(q);
+  }
+  filterTables();
+}
+
+// ── Chat ──────────────────────────────────────────────────────────────────────
+function useQuestion(q) {
+  const input = document.getElementById('questionInput');
+  input.value = q;
+  autoResize(input);
+  input.focus();
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendQuestion();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function now() {
+  return new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+}
+
+function hideEmpty() {
+  const el = document.getElementById('emptyState');
+  if (el) el.remove();
+}
+
+function appendMsg(role, html, extra = '') {
+  hideEmpty();
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `
+    <div class="msg-meta">
+      <span class="msg-role ${role}">${role === 'user' ? 'YOU' : 'VIPANI'}</span>
+      <span class="msg-time">${now()}</span>
+      ${extra}
+    </div>
+    <div class="msg-body">${html}</div>
+  `;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function appendTyping() {
+  hideEmpty();
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg assistant';
+  div.id = 'typingMsg';
+  div.innerHTML = `
+    <div class="msg-meta">
+      <span class="msg-role assistant">VIPANI</span>
+    </div>
+    <div class="msg-body">
+      <div class="typing">
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+        <div class="typing-dot"></div>
+      </div>
+    </div>
+  `;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function formatAnswer(text) {
+  // Convert markdown-ish to HTML
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/^• /gm, '')
+    .replace(/^- /gm, '')
+    .replace(/^(\d+\. )/gm, '')
+    .split('\n')
+    .filter(l => l.trim())
+    .map(l => {
+      if (l.trim().startsWith('•') || l.trim().startsWith('-')) {
+        return `<li>${l.replace(/^[•\-]\s*/, '')}</li>`;
       }
-    } catch(e) {}
-  }
+      return `<p>${l}</p>`;
+    })
+    .join('')
+    .replace(/<li>/g, '<ul><li>').replace(/<\/li>/g, '</li></ul>')
+    .replace(/<\/ul><ul>/g, '');
+}
 
-  init();
+let copyTimers = {};
+function copySQL(id, btn) {
+  const code = document.getElementById('sql-code-' + id);
+  navigator.clipboard.writeText(code.textContent).then(() => {
+    btn.textContent = '✓ COPIED';
+    btn.classList.add('copied');
+    clearTimeout(copyTimers[id]);
+    copyTimers[id] = setTimeout(() => {
+      btn.textContent = 'COPY';
+      btn.classList.remove('copied');
+    }, 2000);
+  });
+}
 
-  function autoResize(el) {
-    el.style.height = 'auto';
-    el.style.height = Math.min(el.scrollHeight, 100) + 'px';
-  }
+function toggleSQL(id) {
+  const block = document.getElementById('sql-' + id);
+  const toggle = document.getElementById('toggle-' + id);
+  block.classList.toggle('visible');
+  toggle.classList.toggle('open');
+}
 
-  function handleKey(e) {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
-  }
+async function sendQuestion() {
+  if (loading) return;
+  const input = document.getElementById('questionInput');
+  const q = input.value.trim();
+  if (!q) return;
 
-  function ask(q) {
-    document.getElementById('input').value = q;
-    send();
-  }
+  loading = true;
+  document.getElementById('sendBtn').disabled = true;
+  input.value = '';
+  input.style.height = 'auto';
 
-  function removeEmpty() {
-    const e = document.getElementById('empty');
-    if (e) e.remove();
-  }
+  appendMsg('user', escapeHtml(q));
+  const typingEl = appendTyping();
 
-  function addMsg(role, content, sql, rowCount) {
-    removeEmpty();
-    const msgs = document.getElementById('messages');
+  try {
+    const r = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q })
+    });
+    const d = await r.json();
+    typingEl.remove();
 
-    const wrap = document.createElement('div');
-    wrap.className = `msg ${role}`;
-
-    const roleLabel = document.createElement('div');
-    roleLabel.className = 'msg-role';
-    roleLabel.textContent = role === 'user' ? 'you' : 'analyst';
-    wrap.appendChild(roleLabel);
-
-    const bubble = document.createElement('div');
-    bubble.className = 'bubble';
-    bubble.textContent = content;
-    wrap.appendChild(bubble);
-
-    if (sql) {
-      const sqlPanel = document.createElement('div');
-      sqlPanel.className = 'sql-panel';
-      sqlPanel.innerHTML = `
-        <div class="sql-header">
-          <span>SQL Query</span>
-          <span>${rowCount} row${rowCount !== 1 ? 's' : ''} returned</span>
-        </div>
-        <div class="sql-code">${escHtml(sql)}</div>`;
-      wrap.appendChild(sqlPanel);
-    }
-
-    msgs.appendChild(wrap);
-    msgs.scrollTop = msgs.scrollHeight;
-  }
-
-  function addError(msg) {
-    removeEmpty();
-    const msgs = document.getElementById('messages');
-    const wrap = document.createElement('div');
-    wrap.className = 'msg bot';
-    wrap.innerHTML = `<div class="msg-role">error</div><div class="error-bubble">${escHtml(msg)}</div>`;
-    msgs.appendChild(wrap);
-    msgs.scrollTop = msgs.scrollHeight;
-  }
-
-  function showThinking() {
-    removeEmpty();
-    const msgs = document.getElementById('messages');
-    const wrap = document.createElement('div');
-    wrap.className = 'msg bot';
-    wrap.id = 'thinking';
-    wrap.innerHTML = `
-      <div class="msg-role">analyst</div>
-      <div class="thinking-bubble">
-        <div class="dots"><span></span><span></span><span></span></div>
-        Querying your data...
-      </div>`;
-    msgs.appendChild(wrap);
-    msgs.scrollTop = msgs.scrollHeight;
-  }
-
-  function hideThinking() {
-    const t = document.getElementById('thinking');
-    if (t) t.remove();
-  }
-
-  function escHtml(s) {
-    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  }
-
-  async function send() {
-    if (loading) return;
-    const input = document.getElementById('input');
-    const question = input.value.trim();
-    if (!question) return;
-
-    loading = true;
-    document.getElementById('send-btn').disabled = true;
-    input.value = '';
-    input.style.height = 'auto';
-
-    addMsg('user', question);
-    showThinking();
-
-    try {
-      const r = await fetch('/api/chat', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({question})
-      });
-      const d = await r.json();
-      hideThinking();
-
-      if (d.error) {
-        addError(d.error + (d.sql ? `\n\nSQL attempted:\n${d.sql}` : ''));
-      } else {
-        addMsg('bot', d.answer, d.sql, d.row_count);
+    if (d.error) {
+      const sqlPart = d.sql ? `<div class="sql-toggle" onclick="toggleSQL('e${Date.now()}')">...</div>` : '';
+      appendMsg('assistant', `<div class="error-block">✗ ${escapeHtml(d.error)}</div>`);
+      if (d.sql) {
+        const id = 'e' + Date.now();
+        appendSQLBlock(d.sql, id, 0);
       }
-    } catch(e) {
-      hideThinking();
-      addError('Could not reach server: ' + e.message);
-    }
+    } else {
+      const id = 'm' + Date.now();
+      const rowBadge = `<div class="row-badge"><span class="count">${d.row_count}</span> rows</div>`;
+      const answerHtml = formatAnswer(d.answer || 'No response.');
 
+      const msgDiv = appendMsg('assistant', answerHtml + rowBadge);
+      appendSQLBlock(d.sql, id, d.row_count);
+    }
+  } catch(e) {
+    typingEl.remove();
+    appendMsg('assistant', `<div class="error-block">✗ Request failed: ${escapeHtml(e.message)}</div>`);
+  } finally {
     loading = false;
-    document.getElementById('send-btn').disabled = false;
+    document.getElementById('sendBtn').disabled = false;
     input.focus();
   }
+}
+
+function appendSQLBlock(sql, id, rows) {
+  const msgs = document.getElementById('messages');
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `
+    <div id="toggle-${id}" class="sql-toggle" onclick="toggleSQL('${id}')">
+      <span class="arrow">▶</span> VIEW SQL
+    </div>
+    <div id="sql-${id}" class="sql-block">
+      <div class="sql-header">
+        <span class="sql-lang">ClickHouse SQL</span>
+        <button class="copy-btn" onclick="copySQL('${id}', this)">COPY</button>
+      </div>
+      <div class="sql-code" id="sql-code-${id}">${escapeHtml(sql)}</div>
+    </div>
+  `;
+  msgs.lastElementChild.querySelector('.msg-body').appendChild(wrap);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function clearChat() {
+  const msgs = document.getElementById('messages');
+  msgs.innerHTML = `
+    <div class="empty-state" id="emptyState">
+      <div class="empty-logo">VIPANI<span>.</span></div>
+      <div class="empty-tagline">Ask anything about your procurement data</div>
+      <div class="empty-grid">
+        <div class="empty-card" onclick="useQuestion('How many active RFQs are open right now?')">
+          <div class="empty-card-label">RFQ</div>
+          <div class="empty-card-text">How many active RFQs are open right now?</div>
+        </div>
+        <div class="empty-card" onclick="useQuestion('Show top vendors by purchase order value')">
+          <div class="empty-card-label">Procurement</div>
+          <div class="empty-card-text">Top vendors by purchase order value</div>
+        </div>
+        <div class="empty-card" onclick="useQuestion('How many users registered in the last 30 days?')">
+          <div class="empty-card-label">Users</div>
+          <div class="empty-card-text">Users registered in the last 30 days</div>
+        </div>
+        <div class="empty-card" onclick="useQuestion('What is the total inventory stock value?')">
+          <div class="empty-card-label">Inventory</div>
+          <div class="empty-card-text">What is the total inventory stock value?</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+init();
 </script>
 </body>
 </html>
