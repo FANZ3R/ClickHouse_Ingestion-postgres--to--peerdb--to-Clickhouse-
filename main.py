@@ -1,11 +1,11 @@
 """
-Main orchestrator.
+Main orchestrator — sync any table from PostgreSQL → ClickHouse via PeerDB.
 
 Usage:
-  python main.py                    # sync all tables in config
-  python main.py --table po_details # sync one table
-  python main.py --status           # show mirror statuses
-  python main.py --preflight-only   # connectivity checks only
+  python main.py                        # sync all tables in config
+  python main.py --table po_details     # sync one specific table
+  python main.py --status               # show mirror statuses
+  python main.py --preflight-only       # connectivity checks only
 """
 
 import argparse
@@ -45,7 +45,7 @@ def run_preflight() -> bool:
     else:
         logger.error(
             f"  ✗ PeerDB not reachable at {settings.PEERDB_API_URL}\n"
-            "    Run: docker-compose up -d  and wait ~60s"
+            "    Run: docker compose up -d  and wait ~60s"
         )
         return False
     return True
@@ -68,10 +68,8 @@ def run_pipeline(table_filter: str = None):
     if not run_preflight():
         sys.exit(1)
 
-    table_names = [t["name"] for t in table_configs]
-    check_and_setup_replication(table_names)
-
-    logger.info("── Setting up PeerDB peers ─────────────────────────────────")
+    # ── Create peers (idempotent — skips if already exist) ────────────────────
+    logger.info("── Setting up PeerDB peers ──────────────────────────────────")
     peerdb = PeerDBClient()
     try:
         peerdb.create_postgres_peer()
@@ -85,11 +83,11 @@ def run_pipeline(table_filter: str = None):
     for table_cfg in table_configs:
         table_name  = table_cfg["name"]
         pg_schema   = table_cfg.get("pg_schema", "public")
-        initial_ss  = table_cfg.get("initial_snapshot", True)
         mirror_name = f"mirror_{table_name}"
 
         logger.info(f"── Table: {table_name} ──────────────────────────────────────")
 
+        # ── Introspect PostgreSQL schema ───────────────────────────────────────
         try:
             schema_info = introspect_table(table_name, schema=pg_schema)
         except Exception as e:
@@ -97,6 +95,7 @@ def run_pipeline(table_filter: str = None):
             results.append({"table": table_name, "status": "FAILED", "error": str(e)})
             continue
 
+        # Filter columns if specified in config
         if table_cfg.get("columns"):
             allowed = set(table_cfg["columns"])
             schema_info["columns"] = [c for c in schema_info["columns"] if c["name"] in allowed]
@@ -104,31 +103,28 @@ def run_pipeline(table_filter: str = None):
         if table_cfg.get("primary_keys"):
             schema_info["primary_keys"] = table_cfg["primary_keys"]
 
-        # Save generated DDL
+        # Save generated DDL for inspection
         ddl_path = Path("setup") / f"{table_name}_clickhouse.sql"
         ddl_path.parent.mkdir(exist_ok=True)
         ddl_path.write_text(schema_info["ch_ddl"])
         logger.info(f"  ✓ DDL saved → {ddl_path}")
 
+        # ── Create ClickHouse table ────────────────────────────────────────────
         if not setup_clickhouse_table(table_cfg, schema_info):
             results.append({"table": table_name, "status": "FAILED", "error": "ClickHouse setup failed"})
             continue
 
+        # ── Create PeerDB mirror ───────────────────────────────────────────────
+        # Config can override watermark column for tables with non-standard names
+        watermark_override = table_cfg.get("watermark_column")
         try:
-            sync_mode = table_cfg.get("sync_mode", "cdc")
-            if sync_mode == "snapshot":
-                peerdb.create_snapshot_mirror(
-                    mirror_name=mirror_name,
-                    table_name=table_name,
-                    pg_schema=pg_schema,
-                )
-            else:
-                peerdb.create_cdc_mirror(
-                    mirror_name=mirror_name,
-                    table_name=table_name,
-                    pg_schema=pg_schema,
-                    initial_snapshot=initial_ss,
-                )
+            peerdb.create_snapshot_mirror(
+                mirror_name=mirror_name,
+                table_name=table_name,
+                pg_schema=pg_schema,
+                columns=schema_info["columns"],
+                watermark_override=watermark_override,
+            )
         except RuntimeError as e:
             logger.error(f"  ✗ Mirror creation failed: {e}")
             results.append({"table": table_name, "status": "FAILED", "error": str(e)})
@@ -137,6 +133,7 @@ def run_pipeline(table_filter: str = None):
         results.append({"table": table_name, "status": "OK", "mirror": mirror_name})
         print()
 
+    # ── Summary ───────────────────────────────────────────────────────────────
     logger.info("═" * 60)
     logger.info("SUMMARY")
     logger.info("═" * 60)
@@ -152,15 +149,43 @@ def run_pipeline(table_filter: str = None):
 
 
 def show_status():
-    peerdb = PeerDBClient()
-    mirrors = peerdb.list_mirrors()
-    if not mirrors:
+    import psycopg2
+    import psycopg2.extras
+    try:
+        conn = psycopg2.connect(
+            host="localhost", port=9901,
+            user="postgres", password="postgres", dbname="postgres",
+            cursor_factory=psycopg2.extras.RealDictCursor
+        )
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT name, flow_status,
+                   source_table_identifier,
+                   destination_table_identifier,
+                   created_at
+            FROM flows
+            ORDER BY created_at DESC
+        """)
+        rows = cur.fetchall()
+        cur.close()
+        conn.close()
+    except Exception as e:
+        logger.error(f"Could not query catalog: {e}")
+        return
+
+    if not rows:
         logger.info("No mirrors found.")
         return
-    logger.info(f"{'Mirror':<35} {'Status':<15} Type")
-    logger.info("-" * 60)
-    for m in mirrors:
-        logger.info(f"{m.get('name',''):<35} {m.get('status','?'):<15} {m.get('type','?')}")
+
+    header = f"{'Mirror':<40} {'Status':<12} {'Source Table':<35} Created"
+    logger.info(header)
+    logger.info("-" * 110)
+    for r in rows:
+        name   = r["name"] or ""
+        status = r["flow_status"] or "?"
+        src    = r["source_table_identifier"] or ""
+        ts     = str(r["created_at"])[:19]
+        logger.info(f"{name:<40} {status:<12} {src:<35} {ts}")
 
 
 if __name__ == "__main__":
@@ -174,6 +199,5 @@ if __name__ == "__main__":
         show_status()
     elif args.preflight_only:
         run_preflight()
-        check_and_setup_replication([t["name"] for t in load_table_configs()])
     else:
         run_pipeline(table_filter=args.table)

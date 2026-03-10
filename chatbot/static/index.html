@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RFQ Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #f5f0e8;
+    --surface:  #ede8df;
+    --surface2: #e4ddd2;
+    --border:   #d4cbbc;
+    --ink:      #1a1612;
+    --ink2:     #5c5248;
+    --accent:   #c4441a;
+    --accent2:  #e8622e;
+    --green:    #2d6a4f;
+    --mono:     'DM Mono', monospace;
+    --serif:    'Playfair Display', serif;
+    --sans:     'DM Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    padding: 16px 32px;
+    border-bottom: 2px solid var(--ink);
+    background: var(--bg);
+    flex-shrink: 0;
+    gap: 16px;
+  }
+
+  .logo-mark {
+    width: 40px; height: 40px;
+    background: var(--ink);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--serif);
+    font-size: 20px;
+    color: var(--bg);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .header-title h1 {
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+  }
+
+  .header-title p {
+    font-size: 11px;
+    color: var(--ink2);
+    font-family: var(--mono);
+    margin-top: 1px;
+  }
+
+  .header-badge {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink2);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 4px 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+
+  /* ── Layout ── */
+  .layout {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 240px;
+    border-right: 1px solid var(--border);
+    padding: 24px 16px;
+    overflow-y: auto;
+    flex-shrink: 0;
+    background: var(--surface);
+  }
+
+  .sidebar-section { margin-bottom: 28px; }
+
+  .sidebar-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--ink2);
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .suggestion {
+    padding: 9px 12px;
+    font-size: 12.5px;
+    color: var(--ink);
+    cursor: pointer;
+    border: 1px solid transparent;
+    margin-bottom: 4px;
+    transition: all 0.15s;
+    line-height: 1.5;
+    font-family: var(--sans);
+    background: transparent;
+  }
+
+  .suggestion:hover {
+    background: var(--bg);
+    border-color: var(--border);
+    color: var(--accent);
+  }
+
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 6px 0;
+    border-bottom: 1px dotted var(--border);
+    font-size: 12px;
+  }
+
+  .stat-row .label { color: var(--ink2); font-family: var(--mono); font-size: 11px; }
+  .stat-row .val   { font-weight: 500; font-family: var(--mono); color: var(--accent); }
+
+  /* ── Chat ── */
+  .chat-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 32px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .messages::-webkit-scrollbar { width: 3px; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border); }
+
+  /* Empty state */
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 16px;
+    opacity: 0.6;
+  }
+
+  .empty-glyph {
+    font-family: var(--serif);
+    font-size: 64px;
+    line-height: 1;
+    color: var(--ink2);
+  }
+
+  .empty-state h2 {
+    font-family: var(--serif);
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .empty-state p {
+    font-size: 13px;
+    color: var(--ink2);
+    max-width: 300px;
+    line-height: 1.6;
+  }
+
+  /* Message */
+  .msg {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    animation: fadeUp 0.25s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg.user  { align-items: flex-end; }
+  .msg.bot   { align-items: flex-start; }
+
+  .msg-role {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--ink2);
+    padding: 0 4px;
+  }
+
+  .bubble {
+    max-width: 68%;
+    padding: 14px 18px;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .msg.user .bubble {
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 300;
+  }
+
+  .msg.bot .bubble {
+    background: white;
+    border: 1px solid var(--border);
+    color: var(--ink);
+    white-space: pre-wrap;
+  }
+
+  .bubble ul  { padding-left: 18px; margin-top: 6px; }
+  .bubble li  { margin-bottom: 4px; }
+
+  /* SQL block */
+  .sql-panel {
+    max-width: 68%;
+    background: var(--ink);
+    padding: 12px 16px;
+  }
+
+  .sql-header {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #888;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .sql-code {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: #e8d5a3;
+    white-space: pre-wrap;
+    word-break: break-all;
+    line-height: 1.6;
+  }
+
+  /* Thinking */
+  .thinking-bubble {
+    background: white;
+    border: 1px solid var(--border);
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--ink2);
+    font-family: var(--sans);
+  }
+
+  .dots { display: flex; gap: 4px; }
+  .dots span {
+    width: 5px; height: 5px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 1.2s infinite;
+  }
+  .dots span:nth-child(2) { animation-delay: 0.2s; }
+  .dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes pulse {
+    0%, 60%, 100% { opacity: 0.3; transform: scale(0.8); }
+    30% { opacity: 1; transform: scale(1); }
+  }
+
+  .error-bubble {
+    background: #fff5f5;
+    border: 1px solid #f5c0c0;
+    color: #9b2c2c;
+    padding: 12px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    max-width: 68%;
+    line-height: 1.6;
+  }
+
+  /* ── Input area ── */
+  .input-area {
+    padding: 20px 40px 24px;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 0;
+    border: 2px solid var(--ink);
+    background: white;
+  }
+
+  textarea {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 14px;
+    padding: 12px 16px;
+    resize: none;
+    min-height: 22px;
+    max-height: 100px;
+    line-height: 1.5;
+  }
+
+  textarea::placeholder { color: var(--ink2); opacity: 0.6; }
+
+  .send-btn {
+    background: var(--ink);
+    border: none;
+    color: var(--bg);
+    width: 48px;
+    cursor: pointer;
+    font-family: var(--serif);
+    font-size: 20px;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+
+  .send-btn:hover    { background: var(--accent); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .input-hint {
+    font-size: 11px;
+    color: var(--ink2);
+    font-family: var(--mono);
+    margin-top: 8px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-mark">R</div>
+  <div class="header-title">
+    <h1>RFQ Intelligence</h1>
+    <p>bt_rfq · ClickHouse · OpenRouter</p>
+  </div>
+  <div class="header-badge">
+    <div class="dot" id="status-dot"></div>
+    <span id="status-text">connecting...</span>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Sample Questions</div>
+      <div class="suggestion" onclick="ask(this.textContent)">How many total RFQs are there?</div>
+      <div class="suggestion" onclick="ask(this.textContent)">How many RFQs are open vs closed?</div>
+      <div class="suggestion" onclick="ask(this.textContent)">Which company has the most RFQs?</div>
+      <div class="suggestion" onclick="ask(this.textContent)">Show the 5 most recently created RFQs</div>
+      <div class="suggestion" onclick="ask(this.textContent)">How many RFQs require approval?</div>
+      <div class="suggestion" onclick="ask(this.textContent)">What is the monthly trend of RFQ creation?</div>
+      <div class="suggestion" onclick="ask(this.textContent)">How many public vs private RFQs?</div>
+      <div class="suggestion" onclick="ask(this.textContent)">Which RFQs are expiring soon?</div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Table Info</div>
+      <div class="stat-row"><span class="label">table</span><span class="val">bt_rfq</span></div>
+      <div class="stat-row"><span class="label">rows</span><span class="val" id="row-count">—</span></div>
+      <div class="stat-row"><span class="label">columns</span><span class="val">25</span></div>
+      <div class="stat-row"><span class="label">source</span><span class="val">postgres</span></div>
+    </div>
+  </aside>
+
+  <main class="chat-area">
+    <div class="messages" id="messages">
+      <div class="empty-state" id="empty">
+        <div class="empty-glyph">?</div>
+        <h2>Ask about your RFQ data</h2>
+        <p>Type any question in plain English. I'll write the SQL, query ClickHouse, and explain the results.</p>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-row">
+        <textarea
+          id="input"
+          placeholder="Ask anything about your RFQ data..."
+          rows="1"
+          onkeydown="handleKey(event)"
+          oninput="autoResize(this)"
+        ></textarea>
+        <button class="send-btn" id="send-btn" onclick="send()">→</button>
+      </div>
+      <p class="input-hint">Enter to send · Shift+Enter for new line</p>
+    </div>
+  </main>
+</div>
+
+<script>
+  let loading = false;
+
+  // Health check + row count on load
+  async function init() {
+    try {
+      const r = await fetch('/api/health');
+      const d = await r.json();
+      const ok = d.clickhouse === 'ok';
+      document.getElementById('status-dot').style.background = ok ? '#2d6a4f' : '#c4441a';
+      document.getElementById('status-text').textContent = ok
+        ? `ready · ${d.model.split('/').pop()}`
+        : 'clickhouse error';
+    } catch(e) {
+      document.getElementById('status-text').textContent = 'offline';
+    }
+
+    // Load row count
+    try {
+      const r = await fetch('/api/chat', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({question: 'how many total rows are in the table'})
+      });
+      const d = await r.json();
+      if (d.raw && d.raw[0]) {
+        const val = Object.values(d.raw[0])[0];
+        document.getElementById('row-count').textContent = Number(val).toLocaleString();
+      }
+    } catch(e) {}
+  }
+
+  init();
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+  }
+
+  function ask(q) {
+    document.getElementById('input').value = q;
+    send();
+  }
+
+  function removeEmpty() {
+    const e = document.getElementById('empty');
+    if (e) e.remove();
+  }
+
+  function addMsg(role, content, sql, rowCount) {
+    removeEmpty();
+    const msgs = document.getElementById('messages');
+
+    const wrap = document.createElement('div');
+    wrap.className = `msg ${role}`;
+
+    const roleLabel = document.createElement('div');
+    roleLabel.className = 'msg-role';
+    roleLabel.textContent = role === 'user' ? 'you' : 'analyst';
+    wrap.appendChild(roleLabel);
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = content;
+    wrap.appendChild(bubble);
+
+    if (sql) {
+      const sqlPanel = document.createElement('div');
+      sqlPanel.className = 'sql-panel';
+      sqlPanel.innerHTML = `
+        <div class="sql-header">
+          <span>SQL Query</span>
+          <span>${rowCount} row${rowCount !== 1 ? 's' : ''} returned</span>
+        </div>
+        <div class="sql-code">${escHtml(sql)}</div>`;
+      wrap.appendChild(sqlPanel);
+    }
+
+    msgs.appendChild(wrap);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function addError(msg) {
+    removeEmpty();
+    const msgs = document.getElementById('messages');
+    const wrap = document.createElement('div');
+    wrap.className = 'msg bot';
+    wrap.innerHTML = `<div class="msg-role">error</div><div class="error-bubble">${escHtml(msg)}</div>`;
+    msgs.appendChild(wrap);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function showThinking() {
+    removeEmpty();
+    const msgs = document.getElementById('messages');
+    const wrap = document.createElement('div');
+    wrap.className = 'msg bot';
+    wrap.id = 'thinking';
+    wrap.innerHTML = `
+      <div class="msg-role">analyst</div>
+      <div class="thinking-bubble">
+        <div class="dots"><span></span><span></span><span></span></div>
+        Querying your data...
+      </div>`;
+    msgs.appendChild(wrap);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function hideThinking() {
+    const t = document.getElementById('thinking');
+    if (t) t.remove();
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  async function send() {
+    if (loading) return;
+    const input = document.getElementById('input');
+    const question = input.value.trim();
+    if (!question) return;
+
+    loading = true;
+    document.getElementById('send-btn').disabled = true;
+    input.value = '';
+    input.style.height = 'auto';
+
+    addMsg('user', question);
+    showThinking();
+
+    try {
+      const r = await fetch('/api/chat', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({question})
+      });
+      const d = await r.json();
+      hideThinking();
+
+      if (d.error) {
+        addError(d.error + (d.sql ? `\n\nSQL attempted:\n${d.sql}` : ''));
+      } else {
+        addMsg('bot', d.answer, d.sql, d.row_count);
+      }
+    } catch(e) {
+      hideThinking();
+      addError('Could not reach server: ' + e.message);
+    }
+
+    loading = false;
+    document.getElementById('send-btn').disabled = false;
+    input.focus();
+  }
+</script>
+</body>
+</html>

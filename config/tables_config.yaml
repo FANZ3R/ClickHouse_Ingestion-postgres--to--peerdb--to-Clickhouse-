@@ -9,6 +9,19 @@ tables:
     columns: []        # empty = sync all columns
     primary_keys: []   # empty = auto-detect from PG
 
+  - name: bt_po_activity_logs
+    pg_schema: public
+    ch_database: default
+    sync_mode: snapshot
+
+  - name: bt_rfq          # ← add this
+    pg_schema: public
+    ch_database: default
+    sync_mode: snapshot
+    watermark_column: mdate 
+
+
+
   # Add more tables below — zero code changes needed
   # - name: invoice_headers
   #   pg_schema: public
